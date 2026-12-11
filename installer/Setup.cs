@@ -282,7 +282,7 @@ static class Installer
             using (var s = tk.OpenSubKey(sub))
             {
                 var p = s == null ? null : s.GetValue("Path") as string;
-                if (p != null && string.Equals(p.TrimEnd('\\'), InstallDir, StringComparison.OrdinalIgnoreCase))
+                if (p != null && string.Equals(p.TrimEnd(new[] { '\\' }), InstallDir, StringComparison.OrdinalIgnoreCase))
                     yield return sub;
             }
     }

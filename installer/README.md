@@ -22,10 +22,11 @@ copy "..\Excel Customizations.exportedUI" files\ribbon.officeUI
 C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /target:winexe /optimize+ /out:..\VbaCode_Setup_v1.1.exe /win32icon:app.ico /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll /resource:files\vbacode.xlam,vbacode.xlam /resource:files\ribbon.officeUI,ribbon.officeUI Setup.cs
 ```
 
-리눅스 (mono):
+리눅스 (mono, `mono-devel` 필요). 윈도우에 없는 함수를 쓰지 않도록 반드시 .NET Framework 4.5 참조 어셈블리로 빌드합니다:
 
 ```
-mcs -codepage:utf8 -target:winexe -optimize+ -out:../VbaCode_Setup_v1.1.exe -win32icon:app.ico -r:System.Windows.Forms.dll -r:System.Drawing.dll -r:System.Core.dll -resource:files/vbacode.xlam,vbacode.xlam -resource:files/ribbon.officeUI,ribbon.officeUI Setup.cs
+A=/usr/lib/mono/4.5-api
+mcs -codepage:utf8 -target:winexe -optimize+ -nostdlib -noconfig -lib:$A -r:mscorlib.dll -r:System.dll -r:System.Core.dll -r:System.Windows.Forms.dll -r:System.Drawing.dll -out:../VbaCode_Setup_v1.1.exe -win32icon:app.ico -resource:files/vbacode.xlam,vbacode.xlam -resource:files/ribbon.officeUI,ribbon.officeUI Setup.cs
 ```
 
 ## 화면 미리보기
