@@ -216,7 +216,9 @@ func excelRunning() bool {
 
 func waitExcelClosed() bool {
 	for excelRunning() {
-		if msg("엑셀이 실행 중입니다.\n\n열려 있는 엑셀 창을 모두 저장하고 닫은 뒤 [다시 시도]를 눌러 주세요.", mbRetryCancel|mbIconWarn) != idRetry {
+		if msg("엑셀이 실행 중입니다.\n\n엑셀이 켜져 있으면 애드인 파일과 리본 설정을 바꿀 수 없습니다.\n" +
+			"열려 있는 엑셀 문서를 모두 저장하고 엑셀을 닫은 뒤 [다시 시도]를 눌러 주세요.\n\n" +
+			"[취소]를 누르면 아무것도 바꾸지 않고 끝냅니다.", mbRetryCancel|mbIconWarn) != idRetry {
 			return false
 		}
 		time.Sleep(500 * time.Millisecond)
@@ -289,10 +291,21 @@ func install() {
 		fail("리본 메뉴를 적용할 수 없습니다.", err)
 		return
 	}
-	text := "설치가 끝났습니다.\n\n엑셀을 실행하면 리본에 [CustomFunction] 탭이 보입니다."
+	text := "설치가 끝났습니다.\n\n" +
+		"■ 사용 방법\n" +
+		"엑셀을 실행하면 리본 메뉴 오른쪽에 [CustomFunction] 탭이 생깁니다.\n" +
+		"탭을 누르면 행 삭제, 셀 병합, 조사 연결, 자리배치표 등의 버튼이 있습니다.\n\n" +
+		"■ 설치된 내용\n" +
+		"· 애드인 파일: " + xlamPath() + "\n" +
+		"· 엑셀 추가 기능 등록 완료\n" +
+		"· 매크로 경고 없이 실행되도록 C:\\excel 폴더를 신뢰할 수 있는 위치로 등록\n" +
+		"· 리본 메뉴 적용 완료"
 	if backup != "" {
-		text += "\n\n기존 리본 설정은 아래에 백업했습니다.\n" + backup
+		text += "\n\n■ 기존 리본 설정 백업\n" +
+			"이 PC에서 쓰던 리본·빠른 실행 도구 모음 설정은 아래 파일로 백업했습니다.\n" +
+			"나중에 이 프로그램으로 제거하면 자동으로 되돌아갑니다.\n" + backup
 	}
+	text += "\n\n업데이트하거나 지우려면 이 설치 파일을 다시 실행하세요."
 	msg(text, mbOK|mbIconInfo)
 }
 
@@ -303,10 +316,16 @@ func uninstall() {
 	}
 	ribbonMsg := removeRibbon()
 	os.Remove(xlamPath())
-	text := "제거가 끝났습니다."
+	text := "제거가 끝났습니다.\n\n" +
+		"· 애드인 파일(" + xlamPath() + ")을 지웠습니다.\n" +
+		"· 엑셀 추가 기능 등록을 해제했습니다.\n" +
+		"· 신뢰할 수 있는 위치에서 C:\\excel 폴더를 뺐습니다."
 	if ribbonMsg != "" {
-		text += "\n" + ribbonMsg
+		text += "\n· " + ribbonMsg
+	} else {
+		text += "\n· 리본 설정은 설치 후 직접 바꾸신 것으로 보여 그대로 두었습니다.\n  [CustomFunction] 탭은 엑셀 옵션 → 리본 사용자 지정에서 지울 수 있습니다."
 	}
+	text += "\n\n엑셀을 다시 실행하면 반영됩니다."
 	msg(text, mbOK|mbIconInfo)
 }
 
@@ -330,25 +349,52 @@ func installed() bool {
 
 func main() {
 	if installed() {
-		r := msg("VbaCode Add-in이 이미 설치되어 있습니다.\n\n[예] 최신 버전으로 업데이트\n[아니요] 제거\n[취소] 닫기", mbYesNoCancel|mbIconQuest)
+		info := ""
+		if st, err := os.Stat(xlamPath()); err == nil {
+			info = "설치 위치: " + xlamPath() + "\n설치(수정)일: " + st.ModTime().Format("2006-01-02 15:04") + "\n\n"
+		}
+		r := msg("VbaCode Add-in이 이 PC에 이미 설치되어 있습니다.\n\n"+info+
+			"원하는 작업의 버튼을 눌러 주세요.\n\n"+
+			"[예]  업데이트 (v1.1로 덮어쓰기)\n"+
+			"      애드인 파일과 리본 메뉴를 이 설치 파일의 버전으로 바꿉니다.\n"+
+			"      엑셀 문서와 다른 설정은 그대로 둡니다.\n\n"+
+			"[아니요]  제거\n"+
+			"      애드인 파일, 추가 기능 등록, 신뢰할 수 있는 위치,\n"+
+			"      [CustomFunction] 리본 탭을 모두 지웁니다.\n"+
+			"      설치 전에 쓰던 리본 설정이 백업되어 있으면 되돌립니다.\n\n"+
+			"[취소]  아무것도 바꾸지 않고 닫습니다.", mbYesNoCancel|mbIconQuest)
 		switch r {
 		case idYes:
 			if waitExcelClosed() {
 				install()
 			}
 		case idNo:
-			if msg("VbaCode Add-in을 제거할까요?", mbYesNo|mbIconWarn) == idYes && waitExcelClosed() {
+			if msg("VbaCode Add-in을 제거할까요?\n\n"+
+				"· "+xlamPath()+" 파일 삭제\n"+
+				"· 엑셀 추가 기능 등록 해제\n"+
+				"· 신뢰할 수 있는 위치에서 C:\\excel 제거\n"+
+				"· [CustomFunction] 리본 탭 제거 (백업된 이전 리본이 있으면 복원)\n\n"+
+				"엑셀 문서는 지우지 않습니다.\n"+
+				"[예]를 누르면 제거하고, [아니요]를 누르면 그대로 둡니다.", mbYesNo|mbIconWarn) == idYes && waitExcelClosed() {
 				uninstall()
 			}
 		}
 		return
 	}
-	if msg("VbaCode Add-in을 설치합니다.\n\n"+
-		"• C:\\excel\\vbacode.xlam 복사\n"+
-		"• 엑셀 추가 기능 자동 등록\n"+
-		"• C:\\excel 폴더를 신뢰할 수 있는 위치로 추가 (매크로 경고 없음)\n"+
-		"• 리본에 [CustomFunction] 탭 추가 (기존 리본 설정은 백업)\n\n"+
-		"계속할까요?", mbOKCancel|mbIconQuest) != idOK {
+	if msg("VbaCode Add-in v1.1 설치\n"+
+		"교무업무용 엑셀 도구 모음(행 삭제, 셀 병합, 조사 연결, 생기부 바이트 계산,\n"+
+		"자리배치표 등)을 엑셀 리본에 추가합니다.\n\n"+
+		"■ 설치하면 이렇게 바뀝니다\n"+
+		"1. C:\\excel 폴더를 만들고 vbacode.xlam 파일을 복사합니다.\n"+
+		"2. 엑셀 추가 기능으로 등록해 엑셀을 켤 때마다 자동으로 불러옵니다.\n"+
+		"3. C:\\excel 폴더를 '신뢰할 수 있는 위치'로 등록해 매크로 경고 없이 실행되게 합니다.\n"+
+		"4. 리본에 [CustomFunction] 탭을 추가합니다.\n"+
+		"   이 PC에서 쓰던 리본·빠른 실행 도구 모음 설정은 덮어쓰기 전에 백업합니다.\n\n"+
+		"■ 알아 두세요\n"+
+		"· 관리자 권한이 필요 없고, 지금 로그인한 사용자에게만 설치됩니다.\n"+
+		"· 진행 전에 엑셀을 닫아야 합니다.\n"+
+		"· 이 파일을 다시 실행하면 업데이트하거나 제거할 수 있습니다.\n\n"+
+		"[확인]을 누르면 설치를 시작합니다.", mbOKCancel|mbIconQuest) != idOK {
 		return
 	}
 	if waitExcelClosed() {
