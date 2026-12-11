@@ -1,17 +1,33 @@
 # 설치 프로그램 소스
 
-`VbaCode_Setup_v1.1.exe`의 소스입니다. 외부 라이브러리 없이 Go 표준 라이브러리만 씁니다.
+`VbaCode_Setup_v1.1.exe`의 소스입니다. C# WinForms 프로그램이고, 윈도우 10/11에 기본으로 들어 있는 .NET Framework 4로 실행됩니다. 외부 라이브러리는 쓰지 않습니다.
+
+- `Setup.cs` : 화면과 설치·제거 로직
+- `app.ico` : 프로그램 아이콘
+- `files/` : 빌드할 때 exe 안에 넣을 애드인·리본 파일 (저장소에는 올리지 않음)
 
 ## 빌드
 
-애드인이나 리본을 바꾼 뒤 아래처럼 다시 빌드합니다. (Go 1.21 이상)
+애드인이나 리본을 바꾼 뒤 `files/`에 최신 파일을 넣고 다시 빌드합니다.
 
 ```
-cp ../vbacode.xlam files/vbacode.xlam
-cp "../Excel Customizations.exportedUI" files/ribbon.officeUI
-GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -H windowsgui" -o ../VbaCode_Setup_v1.1.exe .
+mkdir files
+copy ..\vbacode.xlam files\vbacode.xlam
+copy "..\Excel Customizations.exportedUI" files\ribbon.officeUI
 ```
 
-Windows PowerShell에서는 `$env:GOOS="windows"; $env:GOARCH="amd64"` 후 같은 `go build`를 실행합니다.
+윈도우 (별도 설치 없이 .NET Framework에 들어 있는 컴파일러 사용):
 
-`files/`의 두 파일은 빌드할 때 exe 안에 들어가므로 저장소에는 올리지 않습니다.
+```
+C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /target:winexe /optimize+ /out:..\VbaCode_Setup_v1.1.exe /win32icon:app.ico /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Core.dll /resource:files\vbacode.xlam,vbacode.xlam /resource:files\ribbon.officeUI,ribbon.officeUI Setup.cs
+```
+
+리눅스 (mono):
+
+```
+mcs -codepage:utf8 -target:winexe -optimize+ -out:../VbaCode_Setup_v1.1.exe -win32icon:app.ico -r:System.Windows.Forms.dll -r:System.Drawing.dll -r:System.Core.dll -resource:files/vbacode.xlam,vbacode.xlam -resource:files/ribbon.officeUI,ribbon.officeUI Setup.cs
+```
+
+## 화면 미리보기
+
+환경 변수 `VBACODE_PREVIEW`에 `welcome`, `manage`, `confirm`, `wait`, `progress`, `done`, `removed`, `error` 중 하나를 넣고 실행하면 실제로 설치하지 않고 그 화면만 띄웁니다.
