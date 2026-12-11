@@ -377,6 +377,7 @@ class MainForm : Form
     System.Windows.Forms.Timer spinTimer;
     List<StepRow> rows = new List<StepRow>();
     Point dragStart;
+    static Bitmap logo;
 
     public MainForm()
     {
@@ -457,14 +458,12 @@ class MainForm : Form
             g.FillEllipse(b, ClientSize.Width - Theme.P(150), -Theme.P(70), Theme.P(220), Theme.P(220));
             g.FillEllipse(b, ClientSize.Width - Theme.P(260), Theme.P(50), Theme.P(120), Theme.P(120));
         }
-        // 로고
-        var logo = new RectangleF(Theme.P(28), Theme.P(30), Theme.P(52), Theme.P(52));
-        using (var p = Theme.Round(logo, Theme.P(12)))
-        using (var b = new SolidBrush(Color.White)) g.FillPath(b, p);
-        using (var f = Theme.F(20f, FontStyle.Bold))
-            TextRenderer.DrawText(g, "V", f, Rectangle.Round(logo), Theme.Green, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
+        // 로고 (배지 이미지)
+        if (logo == null) using (var st = Assembly.GetExecutingAssembly().GetManifestResourceStream("logo.png")) using (var tmp = new Bitmap(st)) logo = new Bitmap(tmp);
+        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+        g.DrawImage(logo, new Rectangle(Theme.P(22), Theme.P(17), Theme.P(78), Theme.P(78)));
         // 제목
-        int tx = Theme.P(96);
+        int tx = Theme.P(114);
         using (var f = Theme.F(17f, FontStyle.Bold))
         {
             TextRenderer.DrawText(g, "VbaCode Add-in", f, new Point(tx, Theme.P(26)), Color.White);
